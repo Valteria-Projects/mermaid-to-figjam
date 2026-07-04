@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f7f8fa;
+      --text: #1a1a1a;
+      --text-secondary: #6b7280;
+      --border: #e5e7eb;
+      --border-focus: #3b82f6;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --error-bg: #fef2f2;
+      --error-text: #dc2626;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1e;
+        --bg-secondary: #2d2d2d;
+        --text: #ffffff;
+        --text-secondary: #9ca3af;
+        --border: #404040;
+        --border-focus: #60a5fa;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --error-bg: #450a0a;
+        --error-text: #fca5a5;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: 100%;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .example-link {
+      font-size: 12px;
+      color: var(--primary);
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .example-link:hover {
+      text-decoration: underline;
+    }
+
+    .example-links {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .example-separator {
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 220px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace;
+      font-size: 12px;
+      resize: none;
+      background: var(--bg-secondary);
+      color: var(--text);
+      line-height: 1.6;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+    }
+
+    textarea::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.7;
+    }
+
+    .error {
+      color: var(--error-text);
+      font-size: 12px;
+      padding: 10px 12px;
+      background: var(--error-bg);
+      border-radius: 6px;
+      display: none;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      padding-top: 4px;
+    }
+
+    button {
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-secondary);
+      color: var(--text);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: -6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <label for="mermaid-input">Mermaid Diagram</label>
+      <div class="example-links">
+        <a class="example-link" onclick="insertFlowchartExample()">Flowchart</a>
+        <span class="example-separator">|</span>
+        <a class="example-link" onclick="insertERExample()">ER diagram</a>
+      </div>
+    </div>
+
+    <textarea
+      id="mermaid-input"
+      placeholder="graph TD
+    A[Start] --> B{Decision}
+    B -->|Yes| C[Action]
+    B -->|No| D[Other Action]
+
+  — or —
+
+erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    ORDER ||--|{ LINE_ITEM : contains"
+      spellcheck="false"
+    ></textarea>
+
+    <p class="hint">Paste your Mermaid flowchart or ER diagram code above</p>
+
+    <div id="error" class="error"></div>
+
+    <div class="button-group">
+      <button class="btn-secondary" onclick="cancel()">Cancel</button>
+      <button class="btn-primary" onclick="generate()">Generate</button>
+    </div>
+  </div>
+
+  <script>
+    const textarea = document.getElementById('mermaid-input');
+    const errorEl = document.getElementById('error');
+
+    function generate() {
+      hideError();
+      const input = textarea.value;
+      if (!input.trim()) {
+        showError('Please enter Mermaid diagram code');
+        return;
+      }
+      parent.postMessage({ pluginMessage: { type: 'generate', code: input } }, '*');
+    }
+
+    function cancel() {
+      parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*');
+    }
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = 'block';
+    }
+
+    function hideError() {
+      errorEl.style.display = 'none';
+    }
+
+    function insertFlowchartExample() {
+      textarea.value = `graph TD
+    A[Start Process] --> B{Is Valid?}
+    B -->|Yes| C[Process Data]
+    B -->|No| D[Show Error]
+    C --> E[Save Results]
+    D --> F[Log Issue]
+    E --> G((Complete))
+    F --> B`;
+      hideError();
+      textarea.focus();
+    }
+
+    function insertERExample() {
+      textarea.value = `erDiagram
+    CUSTOMER {
+        int id PK
+        string name
+        string email
+        string address
+    }
+    ORDER {
+        int id PK
+        int customerId FK
+        string status
+        datetime createdAt
+    }
+    LINE_ITEM {
+        int id PK
+        int orderId FK
+        int productId FK
+        int quantity
+        double price
+    }
+    PRODUCT {
+        int id PK
+        string name
+        double unitPrice
+        string category
+    }
+    CUSTOMER ||--o{ ORDER : "places"
+    ORDER ||--|{ LINE_ITEM : "contains"
+    PRODUCT ||--o{ LINE_ITEM : "appears in"`;
+      hideError();
+      textarea.focus();
+    }
+
+    // Handle Enter key (Ctrl/Cmd + Enter to submit)
+    textarea.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        generate();
+      }
+    });
+
+    // Listen for messages from plugin
+    onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (msg && msg.type === 'error') {
+        showError(msg.message);
+      }
+    };
+
+    // Focus textarea on load
+    textarea.focus();
+  </script>
+</body>
+</html>
